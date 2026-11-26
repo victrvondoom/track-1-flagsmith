@@ -1,0 +1,31 @@
+{
+  "name": "splitlab",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @splitlab/server --filter @splitlab/web dev",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @splitlab/server start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "provision": "pnpm --filter @splitlab/flagsmith-admin provision",
+    "swarm": "pnpm --filter @splitlab/swarm swarm",
+    "flagsmith:up": "docker compose -f infra/docker-compose.flagsmith.yml -p flagsmith up -d",
+    "flagsmith:down": "docker compose -f infra/docker-compose.flagsmith.yml -p flagsmith down"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

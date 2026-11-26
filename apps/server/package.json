@@ -1,0 +1,8 @@
+{
+  "name": "@splitlab/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts", "start": "tsx --env-file-if-exists=../../.env src/main.ts", "build": "echo server runs from source via tsx", "typecheck": "tsc -p tsconfig.json", "test": "vitest run --passWithNoTests" },
+  "dependencies": { "@splitlab/experiment": "workspace:*", "@splitlab/flagsmith-admin": "workspace:*", "@splitlab/swarm": "workspace:*", "@splitlab/stats": "workspace:*", "fastify": "5.12.8", "@fastify/static": "10.1.12", "zod": "4.6.7" }
+}
