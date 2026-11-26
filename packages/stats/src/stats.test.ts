@@ -228,4 +228,12 @@ describe('forecastPlan', () => {
     // Target is < 40 ms; 120 ms tolerance for slow CI machines.
     expect(times[2]!).toBeLessThan(120);
   });
+
+  it('stays within budget for 3 arms too', () => {
+    const inputs = { ...SAMPLE_PLAN_INPUTS, arms: 3 };
+    forecastPlan(inputs);
+    const t0 = performance.now();
+    forecastPlan(inputs, { seed: 99 });
+    expect(performance.now() - t0).toBeLessThan(120);
+  });
 });

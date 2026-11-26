@@ -82,10 +82,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       root: deps.config.webDist,
       wildcard: false,
       index: false,
+      cacheControl: false,
       setHeaders(res, path) {
-        if (path.includes(`${join(deps.config.webDist, 'assets')}`)) {
-          res.setHeader('cache-control', 'public, max-age=31536000, immutable');
-        }
+        // Vite fingerprints everything under assets/, so it can be cached forever; the rest must revalidate.
+        res.setHeader(
+          'cache-control',
+          path.startsWith(join(deps.config.webDist, 'assets')) ? 'public, max-age=31536000, immutable' : 'no-cache',
+        );
       },
     });
   }

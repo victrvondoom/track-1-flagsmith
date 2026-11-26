@@ -296,6 +296,36 @@ function fastChanceToBeBest(conv: number[], trials: number[], rng: Rng, draws: n
   return wins.map((w) => w / draws);
 }
 
+/**
+ * Upper bound on the leading arm's chance to be best: P(best) ≤ min over rivals of P(leader > rival).
+ * Uses the same normal approximation as fastChanceToBeBest. Lets the forecast skip the Monte Carlo on days
+ * where no arm can possibly reach the threshold (most days for 3+ arms).
+ */
+function leaderUpperBound(conv: number[], trials: number[]): number {
+  const k = conv.length;
+  let leader = 0;
+  let leaderMean = -Infinity;
+  const mean = new Array<number>(k);
+  const v = new Array<number>(k);
+  for (let i = 0; i < k; i++) {
+    const a = 1 + conv[i]!;
+    const b = 1 + trials[i]! - conv[i]!;
+    const s = a + b;
+    mean[i] = a / s;
+    v[i] = (a * b) / (s * s * (s + 1));
+    if (mean[i]! > leaderMean) {
+      leaderMean = mean[i]!;
+      leader = i;
+    }
+  }
+  let bound = 1;
+  for (let j = 0; j < k; j++) {
+    if (j === leader) continue;
+    bound = Math.min(bound, normalCdf((mean[leader]! - mean[j]!) / Math.sqrt(v[leader]! + v[j]!)));
+  }
+  return bound;
+}
+
 function sanitize(inputs: PlanInputs): PlanInputs {
   const num = (v: number, lo: number, hi: number, fallback: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
   return {
@@ -362,6 +392,7 @@ export function forecastPlan(rawInputs: PlanInputs, opts: { runs?: number; seed?
         conv[i]! += sampleBinomial(n, rates[i]!, rng);
       }
       if (trials.some((t) => t === 0)) continue;
+      if (k > 2 && leaderUpperBound(conv, trials) < inputs.threshold) continue;
       const ptb = fastChanceToBeBest(conv, trials, rng, mcDraws);
       let winner = -1;
       for (let i = 0; i < k; i++) if (ptb[i]! >= inputs.threshold) winner = i;

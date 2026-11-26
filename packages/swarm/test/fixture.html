@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Swarm fixture</title>
+<style>[hidden]{display:none!important} body{font-family:sans-serif;margin:2rem}</style></head>
+<body>
+<main id="root" data-sl-screen="planner">
+  <p data-sl-copy>Plan your A/B test and find out whether it can finish before your deadline.</p>
+  <p data-sl-example-notice hidden>This is an example plan. Edit any field.</p>
+  <section id="guided" hidden>
+    <div data-sl-step="0"><p data-sl-copy>What are you testing?</p>
+      <button data-sl-choice="button">A button</button><button data-sl-choice="headline">A headline</button>
+      <button data-sl-action="next-step">Next</button></div>
+    <div data-sl-step="1" hidden><p data-sl-copy>How many visitors a day?</p>
+      <button data-sl-choice="low">Under 500</button><button data-sl-choice="high">Over 500</button>
+      <button data-sl-action="next-step">Next</button></div>
+    <div data-sl-step="2" hidden><p data-sl-copy>What counts as success?</p>
+      <button data-sl-choice="click">A click</button><button data-sl-choice="signup">A sign-up</button>
+      <button data-sl-action="next-step">Finish</button></div>
+  </section>
+  <form id="form" onsubmit="return false">
+    <input data-sl-field="name" data-sl-needs-knowledge="false" placeholder="Name">
+    <input data-sl-field="baselineRate" data-sl-needs-knowledge="true" placeholder="Baseline %">
+    <input data-sl-field="dailyVisitors" data-sl-needs-knowledge="true" placeholder="Visitors/day">
+    <select data-sl-field="arms" data-sl-needs-knowledge="false"><option value="2">2</option><option value="3">3</option></select>
+    <input data-sl-field="targetLift" data-sl-needs-knowledge="true" placeholder="Lift %">
+    <input data-sl-field="deadlineDays" data-sl-needs-knowledge="false" placeholder="Days">
+    <input data-sl-field="threshold" data-sl-needs-knowledge="false" placeholder="Threshold %">
+    <button type="button" data-sl-action="create-plan">Create plan</button>
+  </form>
+  <section data-sl-plan-result id="result" hidden>
+    <p>Verdict</p>
+    <button data-sl-action="export-cli">Copy commands</button><button data-sl-action="copy-link">Copy link</button>
+  </section>
+</main>
+<script>
+  var q = new URLSearchParams(location.search);
+  var agent = q.get('sl_agent') || 'human';
+  var layouts = ['blank', 'sample', 'guided'];
+  var h = 0; for (var i = 0; i < agent.length; i++) h = (h * 31 + agent.charCodeAt(i)) >>> 0;
+  var variant = q.get('layout') || layouts[h % 3];
+  var SAMPLE = { name: 'Checkout button copy', baselineRate: '4.2', dailyVisitors: '1200', targetLift: '15', deadlineDays: '4', threshold: '95' };
+  var events = []; window.__events = events;
+  function track(name) { events.push({ event: name, identifier: 'swarm_' + agent, variant: variant }); }
+  function field(n) { return document.querySelector('[data-sl-field="' + n + '"]'); }
+  function fill(vals) { Object.keys(vals).forEach(function (k) { field(k).value = vals[k]; }); }
+  var form = document.getElementById('form'), guided = document.getElementById('guided');
+  if (variant === 'sample') { fill(SAMPLE); document.querySelector('[data-sl-example-notice]').hidden = false; document.getElementById('result').hidden = false; }
+  if (variant === 'guided') {
+    form.hidden = true; guided.hidden = false; var step = 0;
+    guided.querySelectorAll('[data-sl-action="next-step"]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        guided.querySelector('[data-sl-step="' + step + '"]').hidden = true; step++;
+        var nextEl = guided.querySelector('[data-sl-step="' + step + '"]');
+        if (nextEl) nextEl.hidden = false; else { guided.hidden = true; form.hidden = false; fill({ name: 'Guided plan', baselineRate: '6', dailyVisitors: '800', targetLift: '20', deadlineDays: '4', threshold: '95' }); }
+      });
+    });
+  }
+  document.querySelector('[data-sl-action="create-plan"]').addEventListener('click', function () {
+    track('plan_created');
+    var custom = Object.keys(SAMPLE).some(function (k) { return field(k).value !== SAMPLE[k]; });
+    if (custom) track('plan_customized');
+    document.getElementById('result').hidden = false;
+  });
+  document.querySelectorAll('[data-sl-action="export-cli"],[data-sl-action="copy-link"]').forEach(function (b) {
+    b.addEventListener('click', function () { track('plan_exported'); });
+  });
+  window.__splitlabFlush = function () {
+    var batch = events.splice(0);
+    if (!batch.length) return Promise.resolve();
+    return fetch('/events', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(batch) }).then(function () {});
+  };
+  setTimeout(function () {
+    track('$flag_exposure');
+    document.documentElement.dataset.slVariant = variant;
+    document.getElementById('root').setAttribute('data-sl-ready', 'true');
+  }, 80);
+</script>
+</body>
+</html>
