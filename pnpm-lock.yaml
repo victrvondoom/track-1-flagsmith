@@ -93,7 +93,11 @@ importers:
         specifier: workspace:*
         version: link:../experiment
 
-  packages/stats: {}
+  packages/stats:
+    dependencies:
+      '@splitlab/experiment':
+        specifier: workspace:*
+        version: link:../experiment
 
   packages/swarm:
     dependencies:
